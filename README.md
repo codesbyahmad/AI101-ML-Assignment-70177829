@@ -2,7 +2,7 @@
 
 | Name | Roll No | Section |
 |---|---|---|
-| Ahmad Sheraz | 70177829 | <Section> |
+| Ahmad Sheraz | 70177829 | <C> |
 
 **Graded tasks (one per pool):** A? , B? , C?   <- decide and fill in
 **Bonus tasks:** all remaining tasks (all 9 attempted)
