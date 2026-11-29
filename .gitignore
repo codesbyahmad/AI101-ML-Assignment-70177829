@@ -1,9 +1,10 @@
 **/data/*
 !**/data/README.md
+**/checkpoints/
+**/.ipynb_checkpoints/
+**/__pycache__/
 *.pt
 *.h5
 *.pkl
 venv/
 .venv/
-__pycache__/
-.ipynb_checkpoints/

@@ -1,0 +1,128 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[a4paper,left=1.75cm,right=1.75cm,top=1.6cm,bottom=1.9cm,columnsep=0.75cm]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,amsmath,amssymb,xcolor,url,titlesec,caption,array,float}
+\usepackage[colorlinks=true,urlcolor=black,linkcolor=black,citecolor=black]{hyperref}
+\graphicspath{{../../figures/}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{name=\section,numberless}{\large\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+\captionsetup{font=small,labelsep=colon}
+\captionsetup[table]{skip=3pt}
+\captionsetup[figure]{skip=3pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.08}
+% Red [[...]] markers are results/answers YOU must fill in from YOUR notebook output.
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[[#1]]}}}
+\newcommand{\tb}{\textcolor{red}{\textbf{[[\,]]}}}
+\newcommand{\figbox}[2]{\IfFileExists{../../figures/#1}{\includegraphics[width=#2\columnwidth]{#1}}{\fbox{\parbox[c][2.6cm][c]{#2\columnwidth}{\centering\footnotesize\color{red}figure \detokenize{#1} appears after you run the notebook}}}}
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\scshape\small The University of Lahore $\bullet$ Department of Intelligent Systems $\mid$ AI-101 Introduction to Artificial Intelligence}\\[3pt]
+{\Large\bfseries Task A3: Dry Bean Variety Recognition from Shape Features}\\[3pt]
+{\normalsize Ahmad Sheraz \quad$\mid$\quad Roll No.\ 70177829 \quad$\mid$\quad Section C}\\[2pt]
+{\footnotesize Repository: \texttt{\url{https://github.com/codesbyahmad/AI101-ML-Assignment-70177829}} \quad$\mid$\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{2pt}}]
+
+\section{Introduction}
+Automated seed sorting needs fast and accurate variety recognition. We classify seven dry-bean varieties from image-derived shape features with four classifiers, compare balanced and unweighted training for the imbalanced classes, and measure how many PCA components are needed. \todo{main finding in one sentence, e.g. best model and its test macro-F1}
+
+\section{Problem Statement}
+Given $\mathbf{x}\in\mathbb{R}^{16}$ (area, perimeter, axis lengths, eccentricity, \dots\ and four shape factors of one bean), learn $f:\mathbf{x}\mapsto y$ where $y$ is one of seven varieties (Barbunya, Bombay, Cali, Dermason, Horoz, Seker, Sira). Task type: multi-class classification; primary metric macro-F1. Constraint: class imbalance (Dermason 3,546 vs.\ Bombay 522).
+
+\section{Dataset Used}
+Dry Bean Dataset, UCI Machine Learning Repository (id 602) [1], downloaded with \texttt{ucimlrepo}; \todo{licence from the UCI page}. 13,611 grains of seven registered varieties were photographed and segmented; 16 shape features were computed per grain. Cleaning: \todo{missing values / duplicates removed, from notebook}.
+
+\section{Dataset Statistics}
+\begin{table}[H]
+\centering
+\caption{Dataset statistics.}
+\small
+\begin{tabular}{lr}
+\toprule
+Property & Value\\
+\midrule
+Samples (after cleaning) & 13611 (\todo{removed})\\
+Features (numeric / categorical / text) & 16 / 0 / 0\\
+Target: classes or range & 7 varieties\\
+Class distribution & \todo{counts per class}\\
+Missing values (\%) & \todo{from notebook}\\
+Train / validation / test & 9527 / 2042 / 2042\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\figbox{a3_pca_scatter.png}{0.78}
+\caption{2-D PCA projection of the training set, coloured by variety.}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised 7-class classification. Models: multinomial Logistic Regression (baseline), SVM with RBF kernel, Random Forest and an MLP. Class weighting (None vs.\ balanced) is compared for the first three.
+\subsection{Data Split Approach}
+Stratified 70/15/15 train/validation/test split with seed 42. Features are standardised with a scaler fitted on the training set only. Hyperparameters are tuned on the validation set (macro-F1) and each tuned model is evaluated once on the test set. PCA is fitted on the training set and its sweep is scored on the validation set.
+\subsection{Parameter Settings}
+\begin{table}[H]
+\centering
+\caption{Hyperparameter settings.}
+\footnotesize
+\begin{tabular}{p{0.17\columnwidth}p{0.45\columnwidth}p{0.27\columnwidth}}
+\toprule
+Model & Search space / setting & Selected\\
+\midrule
+LogReg & $C\{0.1,1,10,100\}$, class\_weight & \tb\\
+SVM-RBF & $C\{1,10,100\}$, $\gamma\{$scale, 0.1$\}$, class\_weight & \tb\\
+Random Forest & trees $\{200,400\}$, depth $\{$None,20$\}$, class\_weight & \tb\\
+MLP & hidden $\{(64),(128,64)\}$, $\alpha\{10^{-4},10^{-2}\}$, early stopping & \tb\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table 3 reports test-set results for the four tuned models.
+\begin{table}[H]
+\centering
+\caption{Test-set results. Best value in bold.}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccc}
+\toprule
+Model & Accuracy & Macro-F1 & Weighted-F1\\
+\midrule
+LogReg & \tb & \tb & \tb\\
+SVM-RBF & \tb & \tb & \tb\\
+Random Forest & \tb & \tb & \tb\\
+MLP & \tb & \tb & \tb\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\figbox{a3_confusion_matrix.png}{0.80}
+\caption{Confusion matrix of the final model on the test set.}
+\end{figure}
+\subsection{Analysis}
+\textbf{Confusions.} \todo{which varieties are confused (e.g.\ Sira vs.\ Dermason) and why, from the box plots and confusion matrix}. \textbf{Class weighting.} \todo{effect on macro-F1 and accuracy, from the imbalance table}. \textbf{Dimensionality.} \todo{how many PCA components keep about 98\% of the best validation macro-F1, from the $k$ sweep}. \textbf{Limitations.} \todo{}
+
+\section{Conclusion}
+\todo{two or three sentences: what worked, what did not, what to try next}
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic) to generate the notebook skeleton and helper code (common.py) and to draft the structure and wording of this report. The following parts were generated or substantially assisted by AI: the code cells of the notebook A3\_notebook.ipynb and the section structure of this report. I verified this content by re-running the notebook and checking every number in this report against my own notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work. \todo{edit this paragraph so it matches exactly how you used AI}
+
+{\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{bean} M. Koklu and I. A. Ozkan, ``Multiclass classification of dry beans using computer vision and machine learning techniques,'' \emph{Computers and Electronics in Agriculture}, vol. 174, 105507, 2020; UCI Machine Learning Repository. https://archive.ics.uci.edu/dataset/602
+\bibitem{sk} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}}
+\end{document}

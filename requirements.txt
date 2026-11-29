@@ -1,7 +1,22 @@
 numpy
 pandas
+scipy
 scikit-learn
 matplotlib
 seaborn
 ucimlrepo
+lightgbm
 jupyter
+# Pool C (local NVIDIA GPU or Colab/Kaggle GPU)
+torch
+torchvision
+sentencepiece
+sacrebleu
+rouge-score
+nltk
+transformers
+datasets<4
+pillow
+# optional, for Urdu labels in C1 attention plots
+arabic-reshaper
+python-bidi
