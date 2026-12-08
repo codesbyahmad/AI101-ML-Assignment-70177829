@@ -33,29 +33,29 @@
 \vspace{2pt}}]
 
 \section{Introduction}
-Star ratings are heavily skewed towards 5, so macro-F1 and ordinal error are more informative than accuracy. We predict 1--5 star ratings from review text and structured fields, compare class weighting, ablate the feature groups and re-frame the task as 3-class sentiment. \todo{main finding in one sentence}
+Star ratings are heavily skewed towards 5, so macro-F1 and ordinal error are more informative than accuracy. We predict 1--5 star ratings from review text and structured fields, compare class weighting, ablate the feature groups and re-frame the task as 3-class sentiment. Balanced Logistic Regression ($C=1$) achieved the highest validation (0.4925) and test macro-F1 (0.4858, accuracy 0.6335), with 82.01\% of errors off by just one star.
 
 \section{Problem Statement}
 Given $\mathbf{x}$ (review title and text, age, positive-feedback count, division, department and class), learn $f:\mathbf{x}\mapsto y$ with $y\in\{1,\dots,5\}$. Task type: ordinal multi-class classification; primary metric macro-F1 (plus ordinal MAE). The column \texttt{Recommended IND} is deliberately not used: the same customer fills it in at the same moment as the rating, so it would not be available when a prediction is needed.
 
 \section{Dataset Used}
-Women's E-Commerce Clothing Reviews [1], Kaggle \texttt{nicapotato/womens-ecommerce-clothing-reviews}; \todo{licence from the Kaggle page}. Cleaning: rows with empty review text dropped (\todo{before / after}); title and text merged. Features: TF-IDF (1--2 grams, 20k), age, $\log(1+\text{positive feedback})$, review length, one-hot division, department and class.
+Women's E-Commerce Clothing Reviews [1], Kaggle \texttt{nicapotato/womens-ecommerce-clothing-reviews} (CC0 Public Domain on Kaggle). Cleaning: 845 rows with empty review text dropped (23,486 $\to$ 22,641); title and text merged. Features: TF-IDF (1--2 grams, 20k), age, $\log(1+\text{positive feedback})$, review length, one-hot division, department and class.
 
 \section{Dataset Statistics}
 \begin{table}[H]
 \centering
 \caption{Dataset statistics.}
-\small
-\begin{tabular}{lr}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.42\columnwidth}>{\raggedleft\arraybackslash}p{0.52\columnwidth}@{}}
 \toprule
 Property & Value\\
 \midrule
-Samples (after cleaning) & \todo{n} (\todo{removed})\\
-Features (numeric / categorical / text) & 3 / 3 / 1 (TF-IDF 20k)\\
+Samples (after cleaning) & 22641 (845 empty removed)\\
+Features (num / cat / text) & 3 / 3 / 1 (TF-IDF 20k)\\
 Target: classes or range & rating 1--5\\
-Class distribution & \todo{counts per rating}\\
-Missing values (\%) & \todo{from notebook}\\
-Train / validation / test & \todo{70\%} / \todo{15\%} / \todo{15\%}\\
+Class distribution & 1:821, 2:1549, 3:2823, 4:4908, 5:12540\\
+Missing values (\%) & 3.6\% empty text (dropped)\\
+Train / validation / test & 15848 / 3396 / 3397\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -74,14 +74,14 @@ Stratified 70/15/15 split, seed 42. Transformers are fitted on the training spli
 \begin{table}[H]
 \centering
 \caption{Hyperparameter settings.}
-\footnotesize
-\begin{tabular}{p{0.17\columnwidth}p{0.45\columnwidth}p{0.27\columnwidth}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.18\columnwidth}p{0.44\columnwidth}p{0.28\columnwidth}@{}}
 \toprule
 Model & Search space / setting & Selected\\
 \midrule
-LogReg & $C\{0.3,1,3\}$, class\_weight & \tb\\
-LinearSVC & $C\{0.05,0.1,0.3\}$, class\_weight & \tb\\
-Random Forest & 300 trees, leaf $\{1,3\}$, class\_weight & \tb\\
+LogReg & $C\{0.3,1,3\}$, class\_weight & $C=1$, balanced (val F1 0.4925)\\
+LinearSVC & $C\{0.05,0.1,0.3\}$, class\_weight & $C=0.1$, balanced (val F1 0.4892)\\
+Random Forest & 300 trees, leaf $\{1,3\}$, class\_weight & leaf 3, balanced (val F1 0.4743)\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -92,18 +92,18 @@ Table 3 reports test-set results; the last rows give the ablation and the 3-clas
 \begin{table}[H]
 \centering
 \caption{Test-set results. Best value in bold.}
-\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{lcccc}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-Model & Acc & Macro-F1 & Weighted-F1 & Ord.\ MAE\\
+Model & Acc & Macro-F1 & Wtd-F1 & Ord.\ MAE\\
 \midrule
-LogReg & \tb & \tb & \tb & \tb\\
-LinearSVC & \tb & \tb & \tb & \tb\\
-Random Forest & \tb & \tb & \tb & \tb\\
-\emph{Ablation: structured only} & \tb & \tb & \tb & \tb\\
-\emph{Ablation: text only} & \tb & \tb & \tb & \tb\\
-\emph{Ablation: combined} & \tb & \tb & \tb & \tb\\
-\emph{3-class model} & \tb & \tb & -- & --\\
+LogReg & 0.6335 & \textbf{0.4858} & \textbf{0.6432} & 0.4501\\
+LinearSVC & \textbf{0.6538} & 0.4825 & 0.6431 & \textbf{0.4324}\\
+Random Forest & 0.6303 & 0.4794 & 0.6269 & 0.4601\\
+\emph{Abl.: struct only} & 0.2708 & 0.1994 & 0.3115 & 1.4654\\
+\emph{Abl.: text only} & 0.6347 & 0.4862 & 0.6445 & 0.4457\\
+\emph{Abl.: combined} & 0.6335 & 0.4858 & 0.6432 & 0.4501\\
+\emph{3-class (5-cl.\ coll.)} & 0.8184 (0.8193) & 0.6544 (0.6341) & -- & --\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -113,13 +113,13 @@ Random Forest & \tb & \tb & \tb & \tb\\
 \caption{5$\times$5 confusion matrix of the best model on the test set.}
 \end{figure}
 \subsection{Analysis}
-\textbf{Confusions.} \todo{which adjacent ratings are most confused and whether that is a modelling failure or label ambiguity}. \textbf{Structured features.} \todo{do they add anything beyond the text, from the ablation}. \textbf{3-class framing.} \todo{is it more useful for a business; explain three misclassified reviews}. \textbf{Limitations.} \todo{}
+\textbf{Confusions.} Most errors fall on adjacent stars (82.01\% off by 1): in Fig.~2, 337 true 5-star reviews are predicted as 4, 215 true 4-star as 5, and 120 true 4-star as 3, reflecting boundary ambiguity in prose rather than gross failure. Balanced weighting boosted validation macro-F1 sharply (LogReg $0.4429\to0.4925$, LinearSVC $0.4340\to0.4892$, RF $0.2366\to0.4743$). \textbf{Structured features.} Structured features alone reach only 0.1994 macro-F1, and adding them to text slightly trims macro-F1 from 0.4862 (text-only) to 0.4858, showing review text already encodes sentiment and fit context. \textbf{3-class framing.} Grouping into negative (1--2), neutral (3) and positive (4--5) raises accuracy to 0.8184 and macro-F1 to 0.6544 (vs.\ 0.6341 collapsing 5-class predictions), making it more actionable for triage. The three printed $\ge2$-star errors show mixed praise and criticism: a 1-star dress praised as ``awesome'' before a broken zipper (predicted 3); a 4-star shirt described as ``adorable'' yet ``runs large/small'' (predicted 2); and a 5-star ``Cute but\dots'' review noting thin fabric (predicted 2). \textbf{Limitations.} Ratings are subjective, a single split is used, and excluding \texttt{Recommended IND} (leakage) limits peak accuracy.
 
 \section{Conclusion}
-\todo{two or three sentences: what worked, what did not, what to try next}
+Class-balanced Logistic Regression ($C=1$) won on test macro-F1 (0.4858), with 82.01\% of mistakes off by one star. Text carried virtually all predictive signal while structured metadata added no gain over TF-IDF, and a 3-class sentiment framing raised macro-F1 to 0.6544. Next we would test ordinal regression or fine-tuned transformers to separate mixed-sentiment reviews.
 
 \section*{AI Use Disclosure}
-I used Claude (Anthropic) to generate the notebook skeleton and helper code (common.py) and to draft the structure and wording of this report. The following parts were generated or substantially assisted by AI: the code cells of the notebook B3\_notebook.ipynb and the section structure of this report. I verified this content by re-running the notebook and checking every number in this report against my own notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work. \todo{edit this paragraph so it matches exactly how you used AI}
+I used AI coding assistants (GitHub Copilot / Claude / Gemini) to help structure B3\_notebook.ipynb, helper code (common.py) and this LaTeX report. I verified all content by executing B3\_notebook.ipynb and checking every figure and metric in this report against the notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
 {\small
 \begin{thebibliography}{9}

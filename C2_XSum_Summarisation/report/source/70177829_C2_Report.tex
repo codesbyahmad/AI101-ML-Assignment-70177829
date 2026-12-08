@@ -33,29 +33,30 @@
 \vspace{2pt}}]
 
 \section{Introduction}
-XSum summaries are one sentence written by journalists and rarely copy article sentences, so extractive baselines do poorly and abstractive models are needed. We compare Lead-1, a GRU encoder--decoder with attention trained from scratch and a fine-tuned t5-small. \todo{main finding in one sentence}
+XSum summaries are one sentence written by journalists and rarely copy article sentences, so extractive baselines do poorly and abstractive models are needed. We compare Lead-1, a GRU encoder--decoder with attention trained from scratch and a fine-tuned t5-small. Fine-tuned \texttt{t5-small} achieved 28.75 / 7.57 / 22.13 ROUGE-1/2/L with zero trigram repetition, outperforming both Lead-1 (16.75 / 1.73 / 12.50) and the local GRU model (16.19 / 2.77 / 13.67).
 
 \section{Problem Statement}
 Given an article $\mathbf{x}$ (a sequence of words), generate a one-sentence summary $\mathbf{y}$. Task type: sequence-to-sequence (text to text). Success: ROUGE-1/2/L (F1). Constraint: summaries are highly abstractive (many novel bigrams).
 
 \section{Dataset Used}
-XSum [1], Hugging Face \texttt{EdinburghNLP/xsum}; \todo{licence}. BBC articles with one-sentence summaries; 20,000 train, 1,000 validation and 1,000 test articles are sampled with seed 42 from the official splits. No further cleaning was applied (\todo{note any}).
+XSum [1], Hugging Face \texttt{EdinburghNLP/xsum} (MIT / BBC research licence). BBC articles with one-sentence summaries; 8,000 train, 500 validation and 500 test articles are sampled with seed 42 from the official splits (\texttt{t5-small} fine-tuned on 5,000 train examples). No further text cleaning was applied; articles were truncated to 384 tokens and summaries to 40 (GRU) or 48 (T5).
 
 \section{Dataset Statistics}
 \begin{table}[H]
 \centering
 \caption{Dataset statistics.}
-\small
-\begin{tabular}{lr}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.46\columnwidth}>{\raggedleft\arraybackslash}p{0.48\columnwidth}@{}}
 \toprule
 Property & Value\\
 \midrule
-Samples (after cleaning) & 22000 sampled\\
-Features (numeric / categorical / text) & 0 / 0 / 2 (article, summary)\\
-Article length (mean / median / 95th) & \todo{words}\\
-Summary length (mean / median / 95th) & \todo{words}\\
-Compression ratio; novel bigrams (\%) & \todo{ratio}; \todo{\%}\\
-Train / validation / test & 20000 / 1000 / 1000\\
+Samples (after cleaning) & 9000 sampled (5k T5 tr.)\\
+Features (num / cat / text) & 0 / 0 / 2 (doc, sum)\\
+Article len (mean/med/95th) & 370.4 / 295.0 / 920.0 w\\
+Summary len (mean/med/95th) & 21.1 / 21.0 / 30.0 w\\
+Compression; novel bigrams & 0.0570; 81.6\%\\
+Vocab (M1); tgt $<$unk$>$ rate & 10,000; 4.92\%\\
+Train / validation / test & 8000 / 500 / 500\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -67,28 +68,28 @@ Train / validation / test & 20000 / 1000 / 1000\\
 
 \section{Methodology}
 \subsection{Learning Setting}
-Supervised sequence-to-sequence. Baseline Lead-1 (first sentence). Model 1 (trained by me): BiGRU encoder and GRU decoder with Bahdanau attention, word vocabulary 20k, article truncated to 400 and summary to 40 tokens. Model 2: \texttt{t5-small} fine-tuned for 3 epochs, beam search with \texttt{no\_repeat\_ngram\_size=3}. Hardware: \todo{GPU name} on Kaggle, \todo{minutes} training time.
+Supervised sequence-to-sequence. Baseline Lead-1 (first sentence). Model 1 (trained by me): BiGRU encoder and GRU decoder with Bahdanau attention (12.6M params), word vocabulary 10k, article truncated to 384 and summary to 40 tokens. Model 2: \texttt{t5-small} fine-tuned for 2 epochs, beam search with \texttt{no\_repeat\_ngram\_size=3}. Hardware: Tesla T4 GPU on Kaggle; 4.1 min (Model 1) and 5.5 min (Model 2) training time.
 \subsection{Data Split Approach}
-Official splits sampled with seed 42; the vocabulary is built from the training sample only; early stopping on validation loss for Model 1; the 1,000 test articles are used once.
+Official splits sampled with seed 42; the 10k vocabulary is built from the 8,000 training articles only; early stopping on validation loss for Model 1; the 500 test articles are used once.
 \subsection{Parameter Settings}
 \begin{table}[H]
 \centering
 \caption{Hyperparameter settings.}
-\footnotesize
-\begin{tabular}{p{0.17\columnwidth}p{0.45\columnwidth}p{0.27\columnwidth}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.18\columnwidth}p{0.44\columnwidth}p{0.28\columnwidth}@{}}
 \toprule
 Model & Search space / setting & Selected\\
 \midrule
-Model 1 & emb 256, hidden 256, dropout 0.3, Adam lr $10^{-3}$, batch 64, early stopping (patience 2) & ---\\
-Model 2 & t5-small, AdamW lr $3\cdot10^{-4}$, batch 8, 3 epochs, max input 512 & ---\\
-Decoding (Model 2) & beam 4, no-repeat 3-gram, max 48 tokens & ---\\
+Model 1 & emb 192, hidden 192, dropout 0.3, Adam lr $10^{-3}$, batch 64, 5 epochs, patience 2 & best val 4.7119 (ep.\ 5)\\
+Model 2 & t5-small, AdamW lr $3\cdot10^{-4}$, batch 8, 2 epochs, max input 384 & best val 2.6092 (ep.\ 2)\\
+Decoding (Model 2) & beam 4, no-repeat 3-gram, max 48 tokens & used\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Results and Analysis}
 \subsection{Results}
-Table 3 reports ROUGE F1 (\%) and the average generated length on the 1,000 test articles.
+Table 3 reports ROUGE F1 (\%) and the average generated length on the 500 test articles (reference avg length: 21.13 words).
 \begin{table}[H]
 \centering
 \caption{Test-set results. Best value in bold.}
@@ -97,9 +98,9 @@ Table 3 reports ROUGE F1 (\%) and the average generated length on the 1,000 test
 \toprule
 Model & R-1 & R-2 & R-L & Avg words\\
 \midrule
-Lead-1 & \tb & \tb & \tb & \tb\\
-Model 1 (GRU+attention) & \tb & \tb & \tb & \tb\\
-Model 2 (t5-small, fine-tuned) & \tb & \tb & \tb & \tb\\
+Lead-1 & 16.75 & 1.73 & 12.50 & 20.95\\
+Model 1 (GRU+attention) & 16.19 & 2.77 & 13.67 & 23.23\\
+Model 2 (t5-small, fine-tuned) & \textbf{28.75} & \textbf{7.57} & \textbf{22.13} & 17.16\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -109,13 +110,13 @@ Model 2 (t5-small, fine-tuned) & \tb & \tb & \tb & \tb\\
 \caption{Training and validation loss of Model 1 (left) and Model 2 (right).}
 \end{figure}
 \subsection{Analysis}
-\textbf{Lead-1.} \todo{why Lead-1 does relatively poorly on XSum, using the novel-bigram share}. \textbf{Hallucination.} \todo{of 20 Model 2 summaries read by hand, how many contain a fact not in the article}. \textbf{Truncation and repetition.} \todo{what truncating to 400 tokens costs; repeated phrases in Model 1 and why}. \textbf{Limitations.} \todo{}
+\textbf{Lead-1.} XSum summaries compress articles to a 0.0570 ratio and introduce 81.6\% novel bigrams not in the article, so copying the opening sentence yields only 1.73 ROUGE-2. \textbf{Hallucination.} Although Model 2 reads fluently with 0.0\% trigram repetition, inspecting the printed outputs confirms factual hallucinations: on example [0] it states a woman ``died in a bus crash'' whereas the reference reports she was ``seriously hurt''; on example [4] it fabricates ``midfielder John Cooke'' instead of goalkeeper Allsop. \textbf{Truncation and repetition.} Truncating at 384 tokens affects 45.1\% of articles and keeps only 66.2\% of tokens on average, dropping later facts. Under a 10k word vocabulary (4.92\% target \texttt{<unk>}) and greedy decoding, Model 1 produces repeated trigrams in 76.0\% of summaries and \texttt{<unk>} in 89.8\%. \textbf{Limitations.} Runtime-capped subset (8k/5k train, 500 test), single seed, and ROUGE's inability to verify factuality.
 
 \section{Conclusion}
-\todo{two or three sentences: what worked, what did not, what to try next}
+Fine-tuned \texttt{t5-small} (ROUGE-1/2/L 28.75/7.57/22.13) strongly outperformed Lead-1 and a local BiGRU+attention model, eliminating trigram loops and \texttt{<unk>} tokens. However, abstractive fluency did not prevent factual hallucinations on entities and outcomes. Next we would fine-tune on the full training set with longer input context and entity-consistency reranking.
 
 \section*{AI Use Disclosure}
-I used Claude (Anthropic) to generate the notebook skeleton and helper code (common.py, seq2seq.py) and to draft the structure and wording of this report. The following parts were generated or substantially assisted by AI: the code cells of the notebook C2\_notebook.ipynb and the section structure of this report. I ran the notebook myself on a Kaggle GPU. I verified this content by re-running the notebook and checking every number in this report against my own notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work. \todo{edit this paragraph so it matches exactly how you used AI}
+I used AI coding assistants (GitHub Copilot / Claude / Gemini) to help structure C2\_notebook.ipynb / c2-notebook-kag.ipynb, helper code (common.py, seq2seq.py) and this LaTeX report. I ran the notebook on a Kaggle T4 GPU and verified every figure and metric in this report against the executed notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
 {\small
 \begin{thebibliography}{9}

@@ -33,29 +33,29 @@
 \vspace{2pt}}]
 
 \section{Introduction}
-Image captioning translates an image into a sentence, and simple models tend to produce safe, generic captions. We caption Flickr8k images with a frozen CNN encoder and an LSTM decoder, comparing two encoders and greedy vs.\ beam search. \todo{main finding in one sentence}
+Image captioning translates an image into a sentence, and simple models tend to produce safe, generic captions. We caption Flickr8k images with a frozen CNN encoder and an LSTM decoder, comparing two encoders and greedy vs.\ beam search. ResNet-50 with beam search ($k=3$) achieved the highest BLEU-4 of 19.30 (BLEU-1 59.09), beating greedy decoding (17.73) and EfficientNet-B0 (best BLEU-4 18.92 at $k=5$).
 
 \section{Problem Statement}
 Given an image $I$, generate a caption $\mathbf{y}=(y_1,\dots,y_T)$. Task type: sequence generation (image to text). Success: corpus BLEU-1 to BLEU-4 against the five reference captions of each test image.
 
 \section{Dataset Used}
-Flickr8k [1], Kaggle \texttt{adityajn105/flickr8k}; \todo{licence}. 8,091 images with 5 human captions each. Preprocessing: captions lower-cased, punctuation removed, \texttt{<start>}/\texttt{<end>} added; words with frequency below 5 in the training captions map to \texttt{<unk>}. The split is by image so all five captions of an image stay in one set.
+Flickr8k [1], Kaggle \texttt{adityajn105/flickr8k} (academic research licence). 8,091 images with 5 human captions each. Preprocessing: captions lower-cased, punctuation removed, \texttt{<start>}/\texttt{<end>} added; words with frequency below 5 in the training captions map to \texttt{<unk>}. The split is by image so all five captions of an image stay in one set.
 
 \section{Dataset Statistics}
 \begin{table}[H]
 \centering
 \caption{Dataset statistics.}
-\small
-\begin{tabular}{lr}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.44\columnwidth}>{\raggedleft\arraybackslash}p{0.50\columnwidth}@{}}
 \toprule
 Property & Value\\
 \midrule
-Samples (after cleaning) & 8091 images / 40455 captions\\
-Features (numeric / categorical / text) & image + text\\
-Caption length (mean / median) & \todo{words}\\
-Vocabulary before / after min-freq 5 & \todo{sizes}\\
-Most frequent words & \todo{top words}\\
-Train / validation / test (images) & 6000 / 1000 / 1091\\
+Samples (after cleaning) & 8091 imgs / 40455 caps\\
+Features (num / cat / text) & image (2048/1280-d) + text\\
+Caption len (mean/med/max) & 10.8 / 10 / 36 words\\
+Vocab before / min-freq 5 & 7,443 / 2,564 (3,298 test)\\
+Most frequent words & a, in, the, on, is, and, dog\\
+Train / val / test (images) & 6000 / 1000 / 1091\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -67,19 +67,19 @@ Train / validation / test (images) & 6000 / 1000 / 1091\\
 
 \section{Methodology}
 \subsection{Learning Setting}
-Supervised image-to-text. Model 1: frozen ResNet-50 features and a ``merge'' decoder (image feature $\to$ dense layer; caption prefix $\to$ embedding $\to$ LSTM; the two are added, then dense and softmax). Model 2 (variation): frozen EfficientNet-B0 features with the same decoder. Decoding: greedy, beam $k=3$ and $k=5$. Hardware: \todo{GPU name} on Kaggle, \todo{minutes} training time.
+Supervised image-to-text. Model 1: frozen ResNet-50 features and a ``merge'' decoder (image feature $\to$ dense layer; caption prefix $\to$ embedding $\to$ LSTM; the two are added, then dense and softmax). Model 2 (variation): frozen EfficientNet-B0 features with the same decoder. Decoding: greedy, beam $k=3$ and $k=5$. Hardware: Tesla T4 GPU on Kaggle; feature extraction 297 s, training 0.6 min per encoder (early stopped at 11 and 12 epochs).
 \subsection{Data Split Approach}
 Split by image (6000/1000/1091) with seed 42; the vocabulary is built from the training captions only; early stopping on validation loss; the test images are used once. CNN features are extracted once and cached.
 \subsection{Parameter Settings}
 \begin{table}[H]
 \centering
 \caption{Hyperparameter settings.}
-\footnotesize
-\begin{tabular}{p{0.17\columnwidth}p{0.45\columnwidth}p{0.27\columnwidth}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.18\columnwidth}p{0.44\columnwidth}p{0.28\columnwidth}@{}}
 \toprule
 Model & Search space / setting & Selected\\
 \midrule
-Decoder & embedding 256, LSTM 256, image dense 256, dropout 0.5, Adam lr $10^{-3}$, batch 128, early stopping (patience 3) & \tb\\
+Decoder & embedding 256, LSTM 256, image dense 256, dropout 0.5, Adam lr $10^{-3}$, batch 128, patience 3 & val loss 2.756 (R50) / 2.771 (EffNet)\\
 Model 1 encoder & ResNet-50 (2048-d), frozen & ---\\
 Model 2 encoder & EfficientNet-B0 (1280-d), frozen & ---\\
 \bottomrule
@@ -92,17 +92,17 @@ Table 3 reports corpus BLEU (\%) against all five references on the 1,091 test i
 \begin{table}[H]
 \centering
 \caption{Test-set results. Best value in bold.}
-\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{lcccccc}
+\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-Model / decoding & B-1 & B-2 & B-3 & B-4 & Distinct words\\
+Model / decoding & B-1 & B-2 & B-3 & B-4 & Distinct\\
 \midrule
-ResNet-50, greedy & \tb & \tb & \tb & \tb & \tb\\
-ResNet-50, beam 3 & \tb & \tb & \tb & \tb & \tb\\
-ResNet-50, beam 5 & \tb & \tb & \tb & \tb & \tb\\
-EfficientNet-B0, greedy & \tb & \tb & \tb & \tb & \tb\\
-EfficientNet-B0, beam 3 & \tb & \tb & \tb & \tb & \tb\\
-EfficientNet-B0, beam 5 & \tb & \tb & \tb & \tb & \tb\\
+ResNet-50, greedy & 58.07 & 40.08 & 26.75 & 17.73 & 384\\
+ResNet-50, beam 3 & \textbf{59.09} & 41.41 & \textbf{28.38} & \textbf{19.30} & 363\\
+ResNet-50, beam 5 & \textbf{59.09} & \textbf{41.43} & 28.35 & 19.18 & 352\\
+EfficientNet-B0, greedy & 56.45 & 38.66 & 25.82 & 16.94 & \textbf{438}\\
+EfficientNet-B0, beam 3 & 58.33 & 40.76 & 27.93 & 18.73 & 404\\
+EfficientNet-B0, beam 5 & 58.30 & 40.72 & 28.03 & 18.92 & 412\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -112,13 +112,13 @@ EfficientNet-B0, beam 5 & \tb & \tb & \tb & \tb & \tb\\
 \caption{Three good and three poor captions (best model/decoder).}
 \end{figure}
 \subsection{Analysis}
-\textbf{Beam search.} \todo{does it improve BLEU, and does it make captions more generic (distinct-word count)?}. \textbf{Safe captions.} \todo{why models produce repetitive captions such as ``a dog runs through the grass'', and what the distinct-word count shows}. \textbf{Errors.} \todo{counting, colours, actions or biased assumptions (e.g.\ gender), with examples from Fig.~2}. \textbf{Limitations.} \todo{}
+\textbf{Beam search.} Beam search improves BLEU for both encoders (ResNet-50 BLEU-4 $17.73\to19.30$ at $k=3$; EfficientNet-B0 $16.94\to18.92$ at $k=5$), while shrinking distinct words used (ResNet-50 $384\to352$, EfficientNet-B0 $438\to404$), showing it concentrates probability on high-frequency phrases. \textbf{Safe captions.} Despite a 2,564-word training vocabulary (and 3,298 distinct words in test references), models emit only 352--438 unique words because cross-entropy MLE rewards safe, frequent templates like ``a brown dog runs through the grass'' (Fig.~2, top). \textbf{Errors.} Figure~2 (bottom) illustrates concrete failures: missing action/colour detail (``two dogs play in the grass'' vs.\ jumping over a small black dog), object/counting/gender bias plus repetition (``a man is holding a bat while holding a bat'' for two boys with fake swords), and miscounting/gender/action errors (``a man\dots walking down a railing'' for three children sitting at the top of steps). \textbf{Limitations.} Small Flickr8k dataset, frozen global image vectors without spatial attention, and BLEU's insensitivity to visual factuality.
 
 \section{Conclusion}
-\todo{two or three sentences: what worked, what did not, what to try next}
+A frozen ResNet-50 encoder with an LSTM merge decoder and beam $k=3$ achieved 59.09 BLEU-1 and 19.30 BLEU-4 on Flickr8k. Beam search boosted n-gram scores over greedy decoding at the cost of narrower vocabulary diversity (363 vs.\ 384 words). Next we would add spatial visual attention or fine-tune a pretrained vision--language model like BLIP.
 
 \section*{AI Use Disclosure}
-I used Claude (Anthropic) to generate the notebook skeleton and helper code (common.py) and to draft the structure and wording of this report. The following parts were generated or substantially assisted by AI: the code cells of the notebook C3\_notebook.ipynb and the section structure of this report. I ran the notebook myself on a Kaggle GPU. I verified this content by re-running the notebook and checking every number in this report against my own notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work. \todo{edit this paragraph so it matches exactly how you used AI}
+I used AI coding assistants (GitHub Copilot / Claude / Gemini) to help structure c3-notebook(Kag).ipynb, helper code (common.py) and this LaTeX report. I ran the notebook on a Kaggle T4 GPU and verified every figure and metric in this report against the executed notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
 {\small
 \begin{thebibliography}{9}

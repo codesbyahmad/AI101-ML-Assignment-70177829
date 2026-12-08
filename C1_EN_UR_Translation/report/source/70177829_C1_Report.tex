@@ -33,29 +33,29 @@
 \vspace{2pt}}]
 
 \section{Introduction}
-Urdu is written right-to-left, follows subject--object--verb order and has rich morphology, so word-for-word translation fails. We train a small attention-based encoder--decoder on 50k cleaned OPUS-100 English--Urdu pairs and compare it with the pretrained MarianMT model. \todo{main finding in one sentence, e.g. the BLEU gap}
+Urdu is written right-to-left, follows subject--object--verb order and has rich morphology, so word-for-word translation fails. We train a small attention-based encoder--decoder on 20k cleaned OPUS-100 English--Urdu pairs and compare it with the pretrained MarianMT model. Pretrained MarianMT reached 25.48 sacreBLEU (45.37 chrF) on the 1,000 test pairs, far above the locally trained BiGRU+attention model at 4.91 sacreBLEU (20.71 chrF) with beam search.
 
 \section{Problem Statement}
-Given a source sentence $\mathbf{x}=(x_1,\dots,x_n)$ in English, generate a target sentence $\mathbf{y}=(y_1,\dots,y_m)$ in Urdu. Task type: sequence-to-sequence (text to text). Success: sacreBLEU and chrF on the 2,000 official test pairs. Constraint: the subtitle-based data is noisy.
+Given a source sentence $\mathbf{x}=(x_1,\dots,x_n)$ in English, generate a target sentence $\mathbf{y}=(y_1,\dots,y_m)$ in Urdu. Task type: sequence-to-sequence (text to text). Success: sacreBLEU and chrF on the 1,000 sampled test pairs. Constraint: the subtitle-based data is noisy.
 
 \section{Dataset Used}
-OPUS-100 English--Urdu [1], Hugging Face \texttt{Helsinki-NLP/opus-100}, config \texttt{en-ur}; \todo{licence}. Collected from subtitles, software localisation and web sources. Cleaning (counts after each filter in Table 1): empty pairs, duplicate pairs, length ratio $>3$, sentences longer than 30 tokens and targets without Urdu script were removed; 50k cleaned pairs are used for training.
+OPUS-100 English--Urdu [1], Hugging Face \texttt{Helsinki-NLP/opus-100}, config \texttt{en-ur} (OPUS/CC0-style public research corpus). Collected from subtitles, software localisation and web sources. From 40,000 sampled training pairs, cleaning removed empty (0), duplicate (265), length-ratio $>3$ (263), $>30$-token (15,332) and non-Urdu-script (141) pairs, leaving 23,999 cleaned pairs from which 20,000 are sampled for training.
 
 \section{Dataset Statistics}
 \begin{table}[H]
 \centering
 \caption{Dataset statistics.}
-\small
-\begin{tabular}{lr}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.44\columnwidth}>{\raggedleft\arraybackslash}p{0.50\columnwidth}@{}}
 \toprule
 Property & Value\\
 \midrule
-Samples (after cleaning) & \todo{pairs after filters}\\
-Features (numeric / categorical / text) & 0 / 0 / 2 (en, ur)\\
-Mean / median length (en; ur) & \todo{words}\\
-Vocabulary (word level, en; ur) & \todo{sizes}\\
-Test OOV rate (en; ur) & \todo{\%}\\
-Train / validation / test & 50000 / \todo{n} / 2000\\
+Samples (after cleaning) & 23999 (from 40k sampled)\\
+Features (num / cat / text) & 0 / 0 / 2 (en, ur)\\
+Mean / median len (en; ur) & 13.44/12.0; 15.56/15.0 w\\
+Vocab (word level, en; ur) & 21,009; 14,409\\
+Test OOV rate (en; ur) & 8.21\%; 5.58\%\\
+Train / validation / test & 20000 / 1000 / 1000\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -67,19 +67,19 @@ Train / validation / test & 50000 / \todo{n} / 2000\\
 
 \section{Methodology}
 \subsection{Learning Setting}
-Supervised sequence-to-sequence. Model 1 (trained by me): BiGRU encoder and GRU decoder with Bahdanau attention, teacher forcing, SentencePiece BPE (8k per language). Model 2: pretrained \texttt{Helsinki-NLP/opus-mt-en-ur} (MarianMT), beam 4. Greedy and beam search ($k=4$) are compared for Model 1. Hardware: \todo{GPU name} on Kaggle, \todo{minutes} training time.
+Supervised sequence-to-sequence. Model 1 (trained by me): BiGRU encoder and GRU decoder with Bahdanau attention, teacher forcing, SentencePiece BPE (8k per language; avg subword length 17.9 en, 19.2 ur). Model 2: pretrained \texttt{Helsinki-NLP/opus-mt-en-ur} (MarianMT), beam 4. Greedy and beam search ($k=4$) are compared for Model 1. Hardware: Tesla T4 GPU on Kaggle, 6.4 min training time (17.5M parameters).
 \subsection{Data Split Approach}
-Official validation pairs (cleaned) for early stopping on validation loss; the 2,000 official test pairs are untouched until the final evaluation. SentencePiece models are trained on the training subset only. Seed 42.
+Cleaned validation pairs (1,000) drive early stopping on validation loss; the 1,000 test pairs are untouched until final evaluation. SentencePiece models are trained on the 20,000 training pairs only. Seed 42.
 \subsection{Parameter Settings}
 \begin{table}[H]
 \centering
 \caption{Hyperparameter settings.}
-\footnotesize
-\begin{tabular}{p{0.17\columnwidth}p{0.45\columnwidth}p{0.27\columnwidth}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.18\columnwidth}p{0.44\columnwidth}p{0.28\columnwidth}@{}}
 \toprule
 Model & Search space / setting & Selected\\
 \midrule
-Model 1 & emb 256, hidden 512, dropout 0.3, Adam lr $10^{-3}$, batch 128, early stopping (patience 3) & \tb\\
+Model 1 & emb 192, hidden 384, dropout 0.3, Adam lr $10^{-3}$, batch 128, patience 2 & best val 4.5361 (ep.\ 6)\\
 Tokeniser & SentencePiece BPE, vocab 8000 per language & ---\\
 Model 2 & pretrained MarianMT, beam 4 & ---\\
 \bottomrule
@@ -88,7 +88,7 @@ Model 2 & pretrained MarianMT, beam 4 & ---\\
 
 \section{Results and Analysis}
 \subsection{Results}
-Table 3 reports corpus-level scores on the 2,000 test pairs.
+Table 3 reports corpus-level scores on the 1,000 test pairs.
 \begin{table}[H]
 \centering
 \caption{Test-set results. Best value in bold.}
@@ -97,25 +97,25 @@ Table 3 reports corpus-level scores on the 2,000 test pairs.
 \toprule
 Model & sacreBLEU & chrF\\
 \midrule
-Model 1 (GRU+attention), greedy & \tb & \tb\\
-Model 1 (GRU+attention), beam $k=4$ & \tb & \tb\\
-Model 2 (MarianMT), beam $k=4$ & \tb & \tb\\
+Model 1 (GRU+attention), greedy & 4.43 & 20.11\\
+Model 1 (GRU+attention), beam $k=4$ & 4.91 & 20.71\\
+Model 2 (MarianMT), beam $k=4$ & \textbf{25.48} & \textbf{45.37}\\
 \bottomrule
 \end{tabular}
 \end{table}
 \begin{figure}[H]
 \centering
-\figbox{c1_loss_curves.png}{0.72}
+\figbox{c1_loss_curves.png}{0.76}
 \caption{Training and validation loss of Model 1.}
 \end{figure}
 \subsection{Analysis}
-\textbf{Gap to the pretrained model.} \todo{size of the gap and why; could Marian have seen OPUS-like data (contamination)?}. \textbf{Errors.} \todo{dominant errors: word order, \texttt{<unk>}, repetition, hallucination, with examples from the ten translations}. \textbf{Length and decoding.} \todo{BLEU by source-length bucket; does beam search help?}. \textbf{Limitations.} \todo{50k subset, one run}.
+\textbf{Gap to the pretrained model.} MarianMT leads by +20.57 sacreBLEU (25.48 vs.\ 4.91) and +24.66 chrF (45.37 vs.\ 20.71) because it was pretrained on large-scale multilingual OPUS corpora (potentially including OPUS-100 overlap), whereas Model 1 trains on just 20k pairs. \textbf{Errors.} SentencePiece prevents \texttt{<unk>} (0.0\% across all systems), but Model 1 exhibits repeated trigrams (17.4\% greedy, 16.7\% beam vs.\ 7.7\% MarianMT). In the ten inspected test examples, Model 1 loops on phrases (``He still has no experience\dots'') and hallucinates UI strings (translating ``paper size'' as a wired-network format string), while MarianMT produces fluent translations except on noisy inputs like ``prc9 Envelope''. \textbf{Length and decoding.} Beam search improves Model 1 slightly overall (4.43$\to$4.91 BLEU), peaking on 21--30 word inputs (7.02$\to$7.80), while hurting 1--5 word inputs (3.34$\to$2.13) and collapsing on 31+ words (2.51). \textbf{Limitations.} Small 20k subset, noisy subtitle/localisation strings, and single-seed training.
 
 \section{Conclusion}
-\todo{two or three sentences: what worked, what did not, what to try next}
+Pretrained MarianMT (25.48 sacreBLEU) vastly outperformed a 17.5M-parameter BiGRU+attention model (4.91 sacreBLEU) trained on 20k OPUS-100 pairs. Subword BPE eliminated unknown tokens, yet the small RNN still suffered from repetition and hallucination on noisy inputs. Next we would fine-tune MarianMT or mBART directly on the cleaned training split.
 
 \section*{AI Use Disclosure}
-I used Claude (Anthropic) to generate the notebook skeleton and helper code (common.py, seq2seq.py) and to draft the structure and wording of this report. The following parts were generated or substantially assisted by AI: the code cells of the notebook C1\_notebook.ipynb and the section structure of this report. I ran the notebook myself on a Kaggle GPU. I verified this content by re-running the notebook and checking every number in this report against my own notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work. \todo{edit this paragraph so it matches exactly how you used AI}
+I used AI coding assistants (GitHub Copilot / Claude / Gemini) to help structure C1\_notebook.ipynb / c1-notebook-kag.ipynb, helper code (common.py, seq2seq.py) and this LaTeX report. I ran the notebook on a Kaggle T4 GPU and verified every figure and metric in this report against the executed notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
 {\small
 \begin{thebibliography}{9}

@@ -33,28 +33,28 @@
 \vspace{2pt}}]
 
 \section{Introduction}
-Laboratory strength tests take up to 28 days, so predicting compressive strength from the mix design lets engineers screen mixes early. We compare linear, polynomial, tree-ensemble and neural regressors, with and without two engineered features (water/cement ratio and $\log$ age). \todo{main finding in one sentence, e.g. best model and its test RMSE}
+Laboratory strength tests take up to 28 days, so predicting compressive strength from the mix design lets engineers screen mixes early. We compare linear, polynomial, tree-ensemble and neural regressors, with and without two engineered features (water/cement ratio and $\log$ age). Gradient boosting with engineered features achieved the lowest test RMSE of 4.124 MPa (MAE 2.670 MPa, $R^2=0.934$), 57.9\% lower than the base linear regression baseline (9.796 MPa).
 
 \section{Problem Statement}
 Given $\mathbf{x}\in\mathbb{R}^{8}$ (cement, blast-furnace slag, fly ash, water, superplasticiser, coarse and fine aggregate in kg/m$^3$, and age in days), learn $f:\mathbf{x}\mapsto y$ where $y$ is the compressive strength in MPa. Task type: regression. Success: low RMSE and MAE and high $R^2$ on unseen mixes. The relationship is non-linear (strength rises quickly with age and then levels off).
 
 \section{Dataset Used}
-Concrete Compressive Strength, UCI Machine Learning Repository (id 165) [1], downloaded with \texttt{ucimlrepo}; \todo{licence from the UCI page}. 1,030 laboratory samples with 8 numeric inputs and one numeric target. Cleaning: \todo{missing values / duplicates removed, from notebook}. Two feature sets are compared: \emph{base} (8 raw inputs) and \emph{engineered} (adds water/cement ratio and $\log$ age).
+Concrete Compressive Strength, UCI Machine Learning Repository (id 165) [1], downloaded with \texttt{ucimlrepo} (CC BY 4.0 licence on UCI). 1,030 laboratory samples with 8 numeric inputs and one numeric target. Cleaning: 0 missing values and 25 duplicate rows detected; all 1,030 rows were retained to preserve the standard benchmark split. Two feature sets are compared: \emph{base} (8 raw inputs) and \emph{engineered} (adds water/cement ratio and $\log$ age).
 
 \section{Dataset Statistics}
 \begin{table}[H]
 \centering
 \caption{Dataset statistics.}
-\small
-\begin{tabular}{lr}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.46\columnwidth}>{\raggedleft\arraybackslash}p{0.48\columnwidth}@{}}
 \toprule
 Property & Value\\
 \midrule
-Samples (after cleaning) & 1030 (\todo{removed})\\
-Features (numeric / categorical / text) & 8 / 0 / 0 (+2 engineered)\\
-Target: classes or range & strength, \todo{min--max} MPa\\
-Class distribution / target mean$\pm$sd & \todo{mean$\pm$sd}\\
-Missing values (\%) & \todo{from notebook}\\
+Samples (after cleaning) & 1030 (0 removed; 25 dup.)\\
+Features (num / cat / text) & 8 / 0 / 0 (+2 engineered)\\
+Target: classes or range & strength, 2.33--82.60 MPa\\
+Target mean$\pm$sd & 35.82$\pm$16.71 MPa\\
+Missing values (\%) & 0\\
 Train / validation / test & 824 (5-fold CV) / --- / 206\\
 \bottomrule
 \end{tabular}
@@ -64,7 +64,7 @@ Train / validation / test & 824 (5-fold CV) / --- / 206\\
 \figbox{a2_scatter_age_wc.png}{0.92}
 \caption{Strength vs.\ age (log scale) and vs.\ water/cement ratio.}
 \end{figure}
-\todo{one sentence on the skew of age and the strongest correlations with strength}
+Curing age is strongly right-skewed (median 28 days, 75th percentile 56 days, max 365 days), and strength correlates most positively with cement, superplasticiser and age, and most negatively with water.
 
 \section{Methodology}
 \subsection{Learning Setting}
@@ -75,16 +75,16 @@ Supervised regression. Models: Linear Regression (baseline), Polynomial+Ridge (c
 \begin{table}[H]
 \centering
 \caption{Hyperparameter settings.}
-\footnotesize
-\begin{tabular}{p{0.17\columnwidth}p{0.45\columnwidth}p{0.27\columnwidth}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.18\columnwidth}p{0.44\columnwidth}p{0.28\columnwidth}@{}}
 \toprule
 Model & Search space / setting & Selected\\
 \midrule
-Linear & no tuning & ---\\
-Poly+Ridge & degree $\{1,2,3\}$, $\alpha\{0.01,\dots,100\}$ & \tb\\
-Random Forest & trees $\{200,500\}$, depth $\{$None,10,20$\}$, leaf $\{1,2\}$ & \tb\\
-Gradient Boosting & trees $\{200,500\}$, lr $\{0.05,0.1\}$, depth $\{2,3,4\}$ & \tb\\
-MLP & hidden $\{(64,64),(128,64)\}$, $\alpha\{10^{-4},10^{-2}\}$, Adam, early stopping & \tb\\
+Linear & no tuning & fit\_intercept=True\\
+Poly+Ridge & degree $\{1,2,3\}$, $\alpha\{0.01,\dots,100\}$ & deg 3, $\alpha=1$ (base) / $10$ (eng.)\\
+Random Forest & trees $\{200,500\}$, depth $\{$None,10,20$\}$, leaf $\{1,2\}$ & depth 20 (base) / None (eng.)\\
+Gradient Boosting & trees $\{200,500\}$, lr $\{0.05,0.1\}$, depth $\{2,3,4\}$ & lr 0.1, depth 3 (base) / 4 (eng.)\\
+MLP & hidden $\{(64,64),(128,64)\}$, $\alpha\{10^{-4},10^{-2}\}$, Adam, early stopping & $\alpha=10^{-4}$ (grid-best)\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -94,17 +94,17 @@ MLP & hidden $\{(64,64),(128,64)\}$, $\alpha\{10^{-4},10^{-2}\}$, Adam, early st
 Table 3 reports test-set results for every model; ``eng.'' = engineered features.
 \begin{table}[H]
 \centering
-\caption{Test-set results (RMSE and MAE in MPa). Best value in bold.}
-\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{lccccc}
+\caption{Test-set results (RMSE and MAE in MPa; eng.\ = engineered features; CV = 5-fold RMSE eng.). Best value in bold.}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-Model & RMSE base & RMSE eng. & MAE eng. & $R^2$ eng. & CV RMSE eng.\\
+Model & RMSE base & RMSE eng. & MAE eng. & $R^2$ eng. & CV RMSE\\
 \midrule
-Linear & \tb & \tb & \tb & \tb & \tb\\
-Poly+Ridge & \tb & \tb & \tb & \tb & \tb\\
-Random Forest & \tb & \tb & \tb & \tb & \tb\\
-Gradient Boosting & \tb & \tb & \tb & \tb & \tb\\
-MLP & \tb & \tb & \tb & \tb & \tb\\
+Linear & 9.796 & 6.562 & 5.295 & 0.833 & 7.060\\
+Poly+Ridge & 7.099 & 5.702 & 4.079 & 0.874 & 4.858\\
+Random Forest & 5.489 & 5.388 & 3.712 & 0.887 & 5.274\\
+Gradient Boosting & \textbf{4.530} & \textbf{4.124} & \textbf{2.670} & \textbf{0.934} & \textbf{4.767}\\
+MLP & 6.054 & 5.352 & 3.854 & 0.889 & 5.137\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -114,13 +114,13 @@ MLP & \tb & \tb & \tb & \tb & \tb\\
 \caption{Predicted vs.\ actual strength and residual plot of the best model.}
 \end{figure}
 \subsection{Analysis}
-\textbf{Linear baseline.} \todo{why it under-performs and which assumption (linearity) is violated, citing the residual plot}. \textbf{Engineered features.} \todo{did they help every model or only some, and why; cite the RMSE change}. \textbf{Errors and importance.} \todo{where the largest errors are (e.g.\ very young samples) and what feature importance tells an engineer}. \textbf{Limitations.} \todo{e.g.\ 1030 samples, single split}.
+\textbf{Linear baseline.} The base linear model performs worst (test RMSE 9.796 MPa, $R^2=0.628$) because it assumes an additive linear relationship, whereas concrete hydration and water--cement dynamics are strongly non-linear; the base linear residual plot shows clear curvature, under-predicting mid-range mixes and over-predicting extremes. \textbf{Engineered features.} Adding water/cement ratio and $\log(\text{age})$ reduced test RMSE for all five models: Linear ($-3.234$ MPa), Poly+Ridge ($-1.397$ MPa), MLP ($-0.702$ MPa), Gradient Boosting ($-0.406$ MPa) and Random Forest ($-0.101$ MPa), with parametric models benefiting most because the transformations linearise the underlying physics. \textbf{Errors and importance.} On the best model (Fig.~2), test errors are largest in the 15--28 day bin ($n=75$, MAE 3.312 MPa, RMSE 5.232 MPa) and 1--7 day bin ($n=56$, MAE 2.754 MPa, RMSE 4.028 MPa); Random Forest impurity importance ranks \texttt{w\_c\_ratio}, \texttt{age}, \texttt{log\_age}, \texttt{slag} and \texttt{cement} highest, signalling that engineers should tightly control water--cement ratio and curing age. \textbf{Limitations.} The dataset has only 1,030 samples (206 test) on a single 80/20 split, retains 25 duplicates, and lacks external mix/curing metadata.
 
 \section{Conclusion}
-\todo{two or three sentences: what worked, what did not, what to try next}
+Non-linear models clearly outperform linear regression on concrete strength, and Gradient Boosting with engineered features (\texttt{w\_c\_ratio}, \texttt{log\_age}) won with test RMSE 4.124 MPa ($R^2=0.934$). Explicit domain features gave huge gains to linear and polynomial models while still trimming ensemble error. Next we would deduplicate before splitting, test XGBoost/LightGBM, and run repeated CV for tighter uncertainty bounds.
 
 \section*{AI Use Disclosure}
-I used Claude (Anthropic) to generate the notebook skeleton and helper code (common.py) and to draft the structure and wording of this report. The following parts were generated or substantially assisted by AI: the code cells of the notebook A2\_notebook.ipynb and the section structure of this report. I verified this content by re-running the notebook and checking every number in this report against my own notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work. \todo{edit this paragraph so it matches exactly how you used AI}
+I used AI coding assistants (GitHub Copilot / Claude / Gemini) to help structure A2\_notebook.ipynb, helper code (common.py) and this LaTeX report. I verified all content by executing A2\_notebook.ipynb and checking every figure and metric in this report against the notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
 {\small
 \begin{thebibliography}{9}

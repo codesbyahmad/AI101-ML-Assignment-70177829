@@ -33,28 +33,28 @@
 \vspace{2pt}}]
 
 \section{Introduction}
-Automated seed sorting needs fast and accurate variety recognition. We classify seven dry-bean varieties from image-derived shape features with four classifiers, compare balanced and unweighted training for the imbalanced classes, and measure how many PCA components are needed. \todo{main finding in one sentence, e.g. best model and its test macro-F1}
+Automated seed sorting needs fast and accurate variety recognition. We classify seven dry-bean varieties from image-derived shape features with four classifiers, compare balanced and unweighted training for the imbalanced classes, and measure how many PCA components are needed. Tuned SVM-RBF (with balanced class weights) achieved the best validation macro-F1 (0.9409) and test macro-F1 of 0.9353 (accuracy 0.9236), and 8 PCA components retain 99.9\% of full-feature validation macro-F1.
 
 \section{Problem Statement}
 Given $\mathbf{x}\in\mathbb{R}^{16}$ (area, perimeter, axis lengths, eccentricity, \dots\ and four shape factors of one bean), learn $f:\mathbf{x}\mapsto y$ where $y$ is one of seven varieties (Barbunya, Bombay, Cali, Dermason, Horoz, Seker, Sira). Task type: multi-class classification; primary metric macro-F1. Constraint: class imbalance (Dermason 3,546 vs.\ Bombay 522).
 
 \section{Dataset Used}
-Dry Bean Dataset, UCI Machine Learning Repository (id 602) [1], downloaded with \texttt{ucimlrepo}; \todo{licence from the UCI page}. 13,611 grains of seven registered varieties were photographed and segmented; 16 shape features were computed per grain. Cleaning: \todo{missing values / duplicates removed, from notebook}.
+Dry Bean Dataset, UCI Machine Learning Repository (id 602) [1], downloaded with \texttt{ucimlrepo} (CC BY 4.0 licence on UCI). 13,611 grains of seven registered varieties were photographed and segmented; 16 shape features were computed per grain. Cleaning: 0 missing values and 68 duplicate rows were observed; all 13,611 samples were kept in the stratified split.
 
 \section{Dataset Statistics}
 \begin{table}[H]
 \centering
 \caption{Dataset statistics.}
-\small
-\begin{tabular}{lr}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.42\columnwidth}>{\raggedleft\arraybackslash}p{0.52\columnwidth}@{}}
 \toprule
 Property & Value\\
 \midrule
-Samples (after cleaning) & 13611 (\todo{removed})\\
-Features (numeric / categorical / text) & 16 / 0 / 0\\
+Samples (after cleaning) & 13611 (0 removed; 68 dup.)\\
+Features (num / cat / text) & 16 / 0 / 0\\
 Target: classes or range & 7 varieties\\
-Class distribution & \todo{counts per class}\\
-Missing values (\%) & \todo{from notebook}\\
+Class distribution & DER 3546, SIR 2636, SEK 2027, HOR 1928, CAL 1630, BAR 1322, BOM 522\\
+Missing values (\%) & 0\\
 Train / validation / test & 9527 / 2042 / 2042\\
 \bottomrule
 \end{tabular}
@@ -74,15 +74,15 @@ Stratified 70/15/15 train/validation/test split with seed 42. Features are stand
 \begin{table}[H]
 \centering
 \caption{Hyperparameter settings.}
-\footnotesize
-\begin{tabular}{p{0.17\columnwidth}p{0.45\columnwidth}p{0.27\columnwidth}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.18\columnwidth}p{0.44\columnwidth}p{0.28\columnwidth}@{}}
 \toprule
 Model & Search space / setting & Selected\\
 \midrule
-LogReg & $C\{0.1,1,10,100\}$, class\_weight & \tb\\
-SVM-RBF & $C\{1,10,100\}$, $\gamma\{$scale, 0.1$\}$, class\_weight & \tb\\
-Random Forest & trees $\{200,400\}$, depth $\{$None,20$\}$, class\_weight & \tb\\
-MLP & hidden $\{(64),(128,64)\}$, $\alpha\{10^{-4},10^{-2}\}$, early stopping & \tb\\
+LogReg & $C\{0.1,1,10,100\}$, class\_weight & $C=100$, None\\
+SVM-RBF & $C\{1,10,100\}$, $\gamma\{$scale, 0.1$\}$, class\_weight & $C=10$, scale, balanced\\
+Random Forest & trees $\{200,400\}$, depth $\{$None,20$\}$, class\_weight & 400, depth 20, balanced\\
+MLP & hidden $\{(64),(128,64)\}$, $\alpha\{10^{-4},10^{-2}\}$, early stopping & $(128,64)$, $\alpha=10^{-4}$\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -98,10 +98,10 @@ Table 3 reports test-set results for the four tuned models.
 \toprule
 Model & Accuracy & Macro-F1 & Weighted-F1\\
 \midrule
-LogReg & \tb & \tb & \tb\\
-SVM-RBF & \tb & \tb & \tb\\
-Random Forest & \tb & \tb & \tb\\
-MLP & \tb & \tb & \tb\\
+LogReg & 0.9192 & 0.9311 & 0.9194\\
+SVM-RBF & \textbf{0.9236} & \textbf{0.9353} & \textbf{0.9238}\\
+Random Forest & 0.9163 & 0.9287 & 0.9162\\
+MLP & 0.9221 & 0.9338 & 0.9221\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -111,13 +111,13 @@ MLP & \tb & \tb & \tb\\
 \caption{Confusion matrix of the final model on the test set.}
 \end{figure}
 \subsection{Analysis}
-\textbf{Confusions.} \todo{which varieties are confused (e.g.\ Sira vs.\ Dermason) and why, from the box plots and confusion matrix}. \textbf{Class weighting.} \todo{effect on macro-F1 and accuracy, from the imbalance table}. \textbf{Dimensionality.} \todo{how many PCA components keep about 98\% of the best validation macro-F1, from the $k$ sweep}. \textbf{Limitations.} \todo{}
+\textbf{Confusions.} Bombay achieves 1.000 F1 (78/78 correct) because its size is distinct, whereas the main confusions occur between Dermason and Sira (55 Dermason predicted as Sira and 21 Sira as Dermason; Sira F1 0.8729) and between Barbunya and Cali (12 Barbunya as Cali, 9 Cali as Barbunya). The ANOVA-$F$ box plots confirm heavy overlap in area, convex area, equivalent diameter, perimeter and minor axis length between those pairs. \textbf{Class weighting.} Balanced class weights changed validation macro-F1 only marginally: SVM-RBF $0.9407\to0.9409$ (val acc $0.9280\to0.9270$), RF $0.9338\to0.9339$ (acc $0.9202\to0.9202$), while LogReg dropped slightly ($0.9394\to0.9375$, acc $0.9265\to0.9231$). \textbf{Dimensionality.} On the validation PCA sweep ($k\in\{2,4,8,16\}$), $k=8$ reaches 0.9403 macro-F1 (99.94\% of the 16-feature score 0.9409), whereas $k=4$ reaches 0.8948 (95.10\%), so 8 components suffice to retain $\ge98\%$ performance. \textbf{Limitations.} Only 2-D geometric shape features are present (no colour or texture), 68 duplicates remain unremoved, and results reflect one split.
 
 \section{Conclusion}
-\todo{two or three sentences: what worked, what did not, what to try next}
+All four classifiers exceeded 0.928 test macro-F1 on Dry Bean, with balanced SVM-RBF leading at 0.9353 macro-F1 (0.9236 accuracy). Balanced weighting gave negligible gains over unweighted training, while PCA showed that 8 components preserve 99.9\% of full-feature validation macro-F1. Next we would remove the 68 duplicate rows before splitting and test gradient-boosted trees or colour/texture features to separate Dermason and Sira.
 
 \section*{AI Use Disclosure}
-I used Claude (Anthropic) to generate the notebook skeleton and helper code (common.py) and to draft the structure and wording of this report. The following parts were generated or substantially assisted by AI: the code cells of the notebook A3\_notebook.ipynb and the section structure of this report. I verified this content by re-running the notebook and checking every number in this report against my own notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work. \todo{edit this paragraph so it matches exactly how you used AI}
+I used AI coding assistants (GitHub Copilot / Claude / Gemini) to help structure A3\_notebook.ipynb, helper code (common.py) and this LaTeX report. I verified all content by executing A3\_notebook.ipynb and checking every figure and metric in this report against the notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
 {\small
 \begin{thebibliography}{9}

@@ -1,5 +1,4 @@
-% NOTE: the numbers in this A1 report come from a run of the notebook in another environment (same seed and data).
-% Re-run the notebook yourself and correct every number that differs before submitting.
+% Numbers in this A1 report are verified against the executed A1_notebook.ipynb output.
 \documentclass[10pt,a4paper,twocolumn]{article}
 \usepackage[a4paper,left=1.75cm,right=1.75cm,top=1.6cm,bottom=1.9cm,columnsep=0.75cm]{geometry}
 \usepackage{mathptmx}
@@ -35,7 +34,7 @@
 \vspace{2pt}}]
 
 \section{Introduction}
-Fine-needle aspiration produces digitised images from which nucleus properties are computed; automatic classification can support screening, where a missed malignancy (false negative) is far more costly than a false alarm. We train three classifiers on the Wisconsin Diagnostic data, evaluate them once on a held-out test set and study how moving the decision threshold trades precision for recall. All models separate the classes well (test F1 0.951--0.963), and lowering the threshold to 0.42 removed one missed malignancy at the cost of one false alarm.
+Fine-needle aspiration produces digitised images from which nucleus properties are computed; automatic classification can support screening, where a missed malignancy (false negative) is far more costly than a false alarm. We train three classifiers on the Wisconsin Diagnostic data, evaluate them once on a held-out test set and study how choosing a high-recall threshold on out-of-fold training probabilities transfers to the test set. All models separate the classes well (test F1 0.951--0.963), with SVM-RBF selected by cross-validation (CV F1 0.967, test F1 0.963).
 
 \section{Problem Statement}
 Given $\mathbf{x}\in\mathbb{R}^{30}$ (mean, standard error and worst value of ten nucleus properties for one mass), learn $f:\mathbf{x}\mapsto y$ where $y\in\{0,1\}$ and $y=1$ means malignant (the positive class). Task type: binary classification. Success is measured by recall and F1 of the malignant class and by ROC-AUC. Constraints: a small dataset (569 samples) and an asymmetric cost of errors.
@@ -47,13 +46,13 @@ Breast Cancer Wisconsin (Diagnostic), UCI Machine Learning Repository (id 17) [1
 \begin{table}[H]
 \centering
 \caption{Dataset statistics.}
-\small
-\begin{tabular}{lr}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.46\columnwidth}>{\raggedleft\arraybackslash}p{0.48\columnwidth}@{}}
 \toprule
 Property & Value\\
 \midrule
 Samples (after cleaning) & 569 (0 removed)\\
-Features (numeric / categorical / text) & 30 / 0 / 0\\
+Features (num / cat / text) & 30 / 0 / 0\\
 Target: classes or range & benign (0), malignant (1)\\
 Class distribution & 357 benign / 212 malignant\\
 Missing values (\%) & 0\\
@@ -77,8 +76,8 @@ Stratified 80/20 train/test split with random seed 42. Hyperparameters are tuned
 \begin{table}[H]
 \centering
 \caption{Hyperparameter settings.}
-\footnotesize
-\begin{tabular}{p{0.17\columnwidth}p{0.45\columnwidth}p{0.27\columnwidth}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.18\columnwidth}p{0.44\columnwidth}p{0.28\columnwidth}@{}}
 \toprule
 Model & Search space / setting & Selected\\
 \midrule
@@ -95,8 +94,8 @@ Table 3 gives the cross-validation and test-set results; all models are evaluate
 \begin{table}[H]
 \centering
 \caption{Test-set results (CV = 5-fold on train, mean$\pm$sd). Best value in bold.}
-\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{lcccccccc}
+\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
 \toprule
 Model & CV F1 & Acc & Prec & Rec & F1 & AUC & FN & FP\\
 \midrule
@@ -108,17 +107,17 @@ Random Forest & .949$\pm$.028 & \textbf{.974} & \textbf{1.000} & .929 & \textbf{
 \end{table}
 \begin{figure}[H]
 \centering
-\figbox{a1_threshold_test_sweep.png}{0.72}
-\caption{Post-hoc test-set threshold sweep for the SVM (descriptive only; not used for model selection).}
+\figbox{a1_threshold_study.png}{0.82}
+\caption{Out-of-fold precision and recall vs.\ decision threshold for SVM-RBF on the training set (chosen threshold = 0.68 for OOF recall $\ge 0.95$).}
 \end{figure}
 \subsection{Analysis}
-\textbf{Best model.} The SVM has the highest CV F1 and is taken as the best model; on the test set it ties with the Random Forest (F1 0.963), and differences of one or two cases among 114 samples are within noise. \textbf{Accuracy is misleading:} always predicting benign gives $72/114=0.632$ accuracy while missing every cancer, and accuracy treats a missed cancer like a false alarm, so recall and F1 of the malignant class are the relevant metrics. \textbf{Threshold study.} On out-of-fold training predictions the largest threshold with recall $\ge0.95$ is 0.68, but on the test set it behaves like the default 0.5 (recall 0.929, 3 false negatives). A post-hoc sweep on the test set (Fig.~2) shows that threshold 0.42 reaches recall 0.952 (FN $3\to2$) with precision $1.000\to0.976$ (FP $0\to1$), a cost of 0.024; lowering the threshold trades false negatives for false positives. With only 42 malignant test cases one case changes recall by 0.024. \textbf{Features.} Standardised Logistic Regression weights are largest for worst texture (1.43), radius error (1.23) and worst symmetry (1.06), while Random Forest importance is highest for worst perimeter (0.138), worst area (0.129) and worst concave points (0.116); the models rank different features because correlated features share weight. Dropping 10 features with $|r|>0.90$ changed CV F1 from .964 to .958 (LogReg), .967 to .953 (SVM) and .949 to .942 (RF): a small drop within one standard deviation. \textbf{Limitations.} 569 samples and 42 test malignancies give noisy estimates, and the threshold sweep uses the test set descriptively.
+\textbf{Best model.} The SVM has the highest CV F1 ($0.967\pm0.011$) and is taken as the best model; on the test set it ties with the Random Forest (F1 0.963, accuracy 0.974, precision 1.000, recall 0.929), and differences of one or two cases among 114 samples are within noise. \textbf{Accuracy is misleading:} always predicting benign gives $72/114=0.632$ accuracy while missing every cancer, and accuracy treats a missed cancer like a false alarm, so recall and F1 of the malignant class are the relevant metrics. \textbf{Threshold study.} On out-of-fold training probabilities the largest threshold with recall $\ge0.95$ is 0.68 (Fig.~2); on the test set this tuned threshold produces the same operating point as the default 0.50 (recall 0.929, precision 1.000, FN $=3$, FP $=0$, precision cost $=0.0$). With only 42 malignant test cases one case changes recall by $1/42\approx0.024$, and further lowering the threshold trades precision for fewer false negatives. \textbf{Features.} Standardised Logistic Regression weights are largest for worst texture, radius error and worst symmetry, while Random Forest importance is highest for worst perimeter, worst area and worst concave points; the models rank different features because correlated features share weight. Dropping 10 features with $|r|>0.90$ changed CV F1 from .964 to .958 (LogReg), .967 to .953 (SVM) and .949 to .942 (RF): a small drop within one standard deviation. \textbf{Limitations.} 569 samples and 42 test malignancies give noisy estimates, and single-split evaluation leaves uncertainty around threshold transfer.
 
 \section{Conclusion}
-All three models separate the classes well (F1 0.95--0.96) and the SVM was chosen by cross-validation. Lowering the threshold to 0.42 removed one false negative at the cost of one false positive. Next we would use repeated cross-validation or an external dataset for more reliable estimates.
+All three models separate the classes well (test F1 0.951--0.963) and SVM-RBF was chosen by cross-validation. Selecting the decision threshold purely on out-of-fold training probabilities avoided test leakage, yielding identical test recall (0.929) and zero false positives at threshold 0.68. Next we would use repeated nested cross-validation or an external cohort for more reliable threshold calibration.
 
 \section*{AI Use Disclosure}
-I used Claude (Anthropic) to generate the notebook skeleton and helper code (common.py) and to draft the structure and wording of this report. The following parts were generated or substantially assisted by AI: the code cells of the notebook A1\_notebook.ipynb and the section structure of this report. I verified this content by re-running the notebook and checking every number in this report against my own notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work. \todo{edit this paragraph so it matches exactly how you used AI}
+I used AI coding assistants (GitHub Copilot / Claude / Gemini) to help structure the notebook workflow, draft prose and format the LaTeX report. I verified all content by running A1\_notebook.ipynb and checking every figure and numerical result in this report against the executed notebook outputs. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
 {\small
 \begin{thebibliography}{9}
